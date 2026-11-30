@@ -1,80 +1,27 @@
-Description
-As a Data Manager, Medical Monitor, or other authorized user,
-I want to use Prism Chat to retrieve, review, analyze and, where my role permits, act on EDC queries, and to review Vendor Tasks,
-so that I can monitor discrepancy status, identify outstanding items and complete routine query actions without navigating multiple screens.
+## Description
+When a user bookmarks, updates the status of, or marks a query as PD through Prism (the chat assistant), the change is saved in SDQ, but the Discrepancy Management screen doesn't refresh, so the Bookmarked/PD counts and the grid stay stale until a manual page reload. When the same action is done in SDQ itself, the screen refreshes because SDQ's own action re-fetches the data.
 
-Acceptance Criteria
+This PR adds a listener in `DefaultView.jsx` for the `prism:sdq-record-changed` window event, which Prism's frontend fires after a successful EDC query write. On receiving an `edc_query_*` event while on the EDC tab, it:
+- re-fetches the query grid with the user's current page, sort, filters and column search (the view doesn't reset)
+- re-fetches the metrics (`getEdcQueryMetrics()`)
+- clears the row selection
 
-1. Instance and Access Control
+A ref keeps the handler on the latest page/filter state, and the listener is removed on unmount.
 
-• Discrepancy Management through Prism shall be available only in the Live (Production) instance.
-• Users shall only be able to access discrepancy information for studies they are authorized to view.
-• If Discrepancy Management is disabled for a study, Prism shall inform the user that it is not enabled for that study.
-• Permissions for each action shall match the user's role permissions in SDQ.
-• Read-only users, including read-only role variants and Developer/Tester/Lead Developer roles on Live, shall have read access only.
+Notes:
+- SDQ and Prism are loaded as micro-frontends in the same window (verified: no iframes on the page), so the window event reaches this listener directly.
+- The matching Prism-side change (fires the event only when SDQ actually applied the write) is in Trial-Assistant PR #<number>. That should be deployed together with or before this one; until then this listener simply never fires.
 
-2. EDC Query Review
+## Related Ticket(s)
+https://saamadev.atlassian.net/browse/SDQ-XXXX
+Related: PRIS-18 (Prism Discrepancy Management)
 
-• Users shall be able to retrieve details of EDC queries.
-• Prism shall display relevant query details such as Query ID, Site, Subject ID, Visit, Form, Item, Query Text, Query Status and Query Raised By.
-• Users shall be able to retrieve queries by study, site, subject, status, visit or form, using the filter values available in SDQ.
-• Users shall be able to view their saved filters.
-• Prism shall support reviewing individual queries and summarizing multiple queries.
-• Prism shall provide PD (Protocol Deviation) details for a query where available.
-• Prism shall provide a link to open a query in the EDC where SDQ provides one.
+## Type of Change
+- [x] Bug fix
+- [ ] New feature
+- [ ] Breaking change
+- [ ] Refactor / chore
+- [ ] UI / styling update
 
-3. EDC Query Actions (approval required)
-
-• Users with the required permission shall be able to update the status of one or more queries (e.g. Close, Re-query, Re-open), using only the actions SDQ allows for that query.
-• Users with the required permission shall be able to add or remove bookmarks on one or more queries.
-• Users with the required permission shall be able to mark a closed query as a Protocol Deviation. Queries that are open or already marked as PD shall be refused.
-• Users shall be able to create, favourite and delete saved filters.
-• Every action shall be shown on an approval card listing exactly what will change. Nothing shall be changed until the user approves, and cancelling shall change nothing.
-• Prism shall validate each action before showing the card: role permission, read-only access, study enablement, and action rules (e.g. a comment is required for Re-query/Re-open, and a query can't be updated to its current status).
-• If the user lacks permission, Prism shall explain why and shall not show an approval card.
-• Each approved action shall be recorded in the audit trail with the user, the change, the time and the comment.
-• Prism shall not allow users to edit query text.
-
-4. Vendor Task Review (read-only)
-
-• Users shall be able to retrieve and review Vendor Tasks through Prism.
-• Prism shall display available task details, including task status, description and associated study information.
-• Users shall be able to filter tasks based on available attributes (e.g. domain, site, subject, status).
-• Users shall be able to view the history of a task.
-• Prism shall not allow creating, updating or changing the status of vendor tasks. If requested, Prism shall inform the user that vendor tasks are read-only through Chat and direct them to the existing application.
-
-5. Query and Task Analysis
-
-• Prism shall provide summaries of queries and tasks by status, site, subject and other available attributes.
-• Users shall be able to identify open queries, outstanding tasks and discrepancies requiring attention.
-• Prism shall support follow-up questions to further investigate query and task information.
-• Prism shall provide counts and summaries based on the available discrepancy data.
-
-6. Query History and Audit Review
-
-• Users shall be able to retrieve query history and audit information.
-• Prism shall show EDC revision history and the SDQ audit trail separately, clearly labelled by source.
-• Prism shall display recorded status changes, actions, users and timestamps where available.
-
-7. Export
-
-• Users shall be able to export EDC queries and vendor tasks where export is enabled for the study.
-• Exports shall be available only to the user who requested them.
-
-8. Data Accuracy and Response Handling
-
-• Prism shall retrieve information from the selected study's available discrepancy data.
-• Responses shall reflect the current data available in the Live instance.
-• Prism shall clearly indicate when requested information is unavailable (e.g. "none were returned", not "none exist").
-• Prism shall not infer missing query statuses, task statuses or audit information.
-
-9. Discrepancy Management Metrics and Analysis
-
-• Users shall be able to retrieve and discuss Discrepancy Management metrics through natural-language queries.
-• Prism shall provide metrics across the following categories:
-  ◦ Site Performance: number of open queries by site.
-  ◦ Query Status in EDC: count of queries by status, including Open, Answered, Closed, Cancelled and Forwarded.
-  ◦ Queries Posted by SDQ: count of queries generated by DQ(s), Subcats and IRL.
-  ◦ Vendor Open Tasks: count of open tasks by category, including Subject, LB and PC.
-• Users shall be able to ask follow-up questions to filter, compare and analyze metrics by study, site, subject or other available attributes.
-• Prism shall support identifying sites with the highest number of open queries, and summarizing outstanding queries and vendor tasks.
+## Screenshots
+Not applicable (no visual change; the counts and grid now refresh automatically after a Prism write).
