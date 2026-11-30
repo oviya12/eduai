@@ -1,27 +1,7 @@
-## Description
-When a user bookmarks, updates the status of, or marks a query as PD through Prism (the chat assistant), the change is saved in SDQ, but the Discrepancy Management screen doesn't refresh, so the Bookmarked/PD counts and the grid stay stale until a manual page reload. When the same action is done in SDQ itself, the screen refreshes because SDQ's own action re-fetches the data.
+Don't change code. Assess feasibility for SDQ to refresh its screens when Prism writes, without a separate hand-written listener on every screen.
 
-This PR adds a listener in `DefaultView.jsx` for the `prism:sdq-record-changed` window event, which Prism's frontend fires after a successful EDC query write. On receiving an `edc_query_*` event while on the EDC tab, it:
-- re-fetches the query grid with the user's current page, sort, filters and column search (the view doesn't reset)
-- re-fetches the metrics (`getEdcQueryMetrics()`)
-- clears the row selection
-
-A ref keeps the handler on the latest page/filter state, and the listener is removed on unmount.
-
-Notes:
-- SDQ and Prism are loaded as micro-frontends in the same window (verified: no iframes on the page), so the window event reaches this listener directly.
-- The matching Prism-side change (fires the event only when SDQ actually applied the write) is in Trial-Assistant PR #<number>. That should be deployed together with or before this one; until then this listener simply never fires.
-
-## Related Ticket(s)
-https://saamadev.atlassian.net/browse/SDQ-XXXX
-Related: PRIS-18 (Prism Discrepancy Management)
-
-## Type of Change
-- [x] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Refactor / chore
-- [ ] UI / styling update
-
-## Screenshots
-Not applicable (no visual change; the counts and grid now refresh automatically after a Prism write).
+1. In sdq-core-frontend (and sdq-irl), how do the affected screens load data: Redux thunks, RTK Query, React Query? Screens: DM grid & metrics, DM saved filters, IRL listings & workflow list, review-listing panels, IRL record review grid, To-Do List / Predictions, IDRA.
+2. Propose ONE central approach: a single app-level listener mapping kind → refetch/invalidate, or a reusable hook usePrismRecordChanged(kinds, refetch). Which fits SDQ's code better, and where would it live (file)?
+3. For predictions and IDRA actions: can the Prism FRONTEND fire the event from the existing prediction_reviewed / work_area_action_result events (frontend only), or does the Prism SERVER need to send `applied` (backend change)? Is any SDQ backend change needed?
+4. Give an effort estimate per item (small/medium/large) and any risks.
+Keep it short.
