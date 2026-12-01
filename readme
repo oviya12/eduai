@@ -1,3 +1,30 @@
-Don't change any code. For each SDQ screen we wired to usePrismRecordChanged (DM grid & metrics, IRL listings & workflow list, IRL review-listing grid & counts, To-Do List / Predictions, IDRA), tell me exactly what its refresh does under the hood: which thunk/function, which API endpoint(s) it calls, and which params it needs (page, filters, sort, etc.) and where those come from.
+Review two PRs as a strict reviewer. Don't change any code; report findings only.
 
-Then answer: is the refresh logic the same API call (or the same pattern) across screens, or different per screen? Could all refresh logic live in ONE central file (e.g. a map of kind → refresh), and what would break or be harder (e.g. screen-specific filters/page state, two separate apps/stores)? Give a short recommendation: single central file, per-screen hook calls, or a mix.
+PRs:
+- Prism: saama-engineering/Trial-Assistant PR #<prism-number>
+- SDQ: <sdq-repo> PR #<sdq-number>
+Read both with `gh pr view <n> --json title,body,files` and `gh pr diff <n>`.
+
+THE PROBLEM (the only thing these PRs should solve)
+When a user makes a WRITE through Prism (e.g. bookmark a query, change query status, mark PD, favourite, approve a listing or prediction), SDQ saves it, but the open SDQ screen doesn't update (counts, grids, badges stay stale until a manual reload). SDQ's own UI refreshes after its own writes; Prism's writes don't trigger that.
+
+THE INTENDED FIX
+- Prism fires one window event, `prism:sdq-record-changed`, with a `kind`, ONLY after a write that SDQ actually applied.
+- SDQ has one shared hook, usePrismRecordChanged(kinds, refetch), and each screen that DISPLAYS data a Prism write changes refetches only that part (grid, count, panel), keeping the user's page/filters.
+
+STRICT SCOPE RULES — flag anything that breaks these:
+1. Refresh only after Prism WRITES. Read actions (list_*, get_*, count_*, searches) must never fire the event or trigger a refresh.
+2. Only when SDQ actually applied the write. Cancelled, refused, failed or declined writes must not fire.
+3. Only screens that show data a Prism write changes, and only if that screen doesn't already reload itself when opened. Flag any screen wired unnecessarily.
+4. Nothing extra: no unrelated refactors, renames, formatting, new features, dead code, debug logs, or changes outside this purpose. List every change that isn't strictly needed.
+
+ALSO CHECK
+- Every Prism write kind that changes visible SDQ data is covered (no screen left stale), and every wired screen maps to a real Prism write kind (event name and kind strings match exactly on both sides).
+- Refetch keeps the user's current page, sort, filters and search; doesn't wipe unsaved edits; listeners are cleaned up on unmount; no duplicate refreshes.
+- No change to SDQ's backend.
+
+OUTPUT
+1. A table: Prism write kind → which SDQ screen refreshes → correct? (yes / missing / unnecessary)
+2. Issues, most serious first: file:line, what's wrong, and a suggested fix (bugs, scope violations, extras to remove).
+3. A short verdict: is each PR ready to merge, and what must change first.
+Mark anything you're unsure about as "Question", don't guess.
