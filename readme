@@ -1,6 +1,10 @@
-1. First commit the current changes in Prism as "Address review: release/assign refresh, build fix, lint, IDRA sent".
-2. Then MERGE upstream 2026R3 into this branch (no rebase, no force push). Resolve conflicts in worker.py keeping both the 2026R3 prediction_review_warning/unconfirmed_ids changes and my edits.
-3. After the merge, treat reviewed:false with unconfirmed_ids as applied in prediction_write_applied, and add a test.
-4. In SDQ, add "release" to PRISM_KINDS.IRL_RECORD.
-5. Don't touch release auditing or the hook2 stash.
-Run the Prism tests, tsc and ruff, and SDQ tsc/vite build. Show git log --oneline -5 and git diff --stat for both repos. Don't push.
+Yes, proceed with the cleanup exactly as proposed.
+
+1. Create the backup branch first.
+2. Save the working-tree diff as a patch.
+3. Reset the current branch to 9cf475fac using --mixed.
+4. Verify that the intended changes in usePrismRecordChanged.ts are preserved exactly.
+5. Verify that the two unwanted commits are no longer in the current branch history.
+6. Show me the final git status and git log.
+
+Do not commit or push anything. I will create the commit manually.
