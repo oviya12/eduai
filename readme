@@ -1,7 +1,3 @@
-Don't change code. Assess feasibility for SDQ to refresh its screens when Prism writes, without a separate hand-written listener on every screen.
+Don't change any code. For each SDQ screen we wired to usePrismRecordChanged (DM grid & metrics, IRL listings & workflow list, IRL review-listing grid & counts, To-Do List / Predictions, IDRA), tell me exactly what its refresh does under the hood: which thunk/function, which API endpoint(s) it calls, and which params it needs (page, filters, sort, etc.) and where those come from.
 
-1. In sdq-core-frontend (and sdq-irl), how do the affected screens load data: Redux thunks, RTK Query, React Query? Screens: DM grid & metrics, DM saved filters, IRL listings & workflow list, review-listing panels, IRL record review grid, To-Do List / Predictions, IDRA.
-2. Propose ONE central approach: a single app-level listener mapping kind → refetch/invalidate, or a reusable hook usePrismRecordChanged(kinds, refetch). Which fits SDQ's code better, and where would it live (file)?
-3. For predictions and IDRA actions: can the Prism FRONTEND fire the event from the existing prediction_reviewed / work_area_action_result events (frontend only), or does the Prism SERVER need to send `applied` (backend change)? Is any SDQ backend change needed?
-4. Give an effort estimate per item (small/medium/large) and any risks.
-Keep it short.
+Then answer: is the refresh logic the same API call (or the same pattern) across screens, or different per screen? Could all refresh logic live in ONE central file (e.g. a map of kind → refresh), and what would break or be harder (e.g. screen-specific filters/page state, two separate apps/stores)? Give a short recommendation: single central file, per-screen hook calls, or a mix.
