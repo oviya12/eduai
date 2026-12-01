@@ -1,10 +1,5 @@
-Fix only these review items, nothing else:
-1. Remove the pointer to docs/sdq-record-changed-event.md in sdqRecordChanged.ts.
-2. Remove unused code: queryIds (Prism event + SDQ detail type + held-event logic), debounceMs in the hook, is_error on tool_end in ChatPage.tsx, and the unused exports (matchesPrismKind, PrismRecordChangedDetail, UsePrismRecordChangedOptions) if nothing outside uses them.
-3. DefaultView.jsx: don't clear the row selection on every event; only clear it when no rows are selected anymore, or keep it.
-4. Add the busy guard to pd-review list, pd-review details, prediction-history, PredictionAnalyze and todo-list/analyze, so a refetch never wipes an open modal/comment/reject box.
-5. PD screens: listen only to PD-related kinds (edc_query_pd, irl_mark_pd, prediction_review), not all edc_query_*.
-6. Fix the hook comment that says held events are "dropped".
-7. Update the agent/CLAUDE.md line to say tool_end has `applied` for every approval-card tool.
-8. Confirm (don't change) whether tool_end can arrive before the card is in the thread (item 4).
-Then run vite build for sdq-core and sdq-irl and the Prism tests. Show git diff --stat for both repos. Don't commit.
+Don't change code yet. Kamal asked why release_irl_listings_to_prod and assign_irl_listing don't trigger the SDQ refresh.
+1. For each tool: does its tool_end carry applied=true when SDQ applies it? Is its kind in LISTING_DECISION_KINDS / PRISM_KINDS? Does Prism's frontend fire prism:sdq-record-changed for it? Give file:line.
+2. Which SDQ screens show data these writes change (IRL listings, workflow list, version history, etc.), and are they listening for these kinds?
+3. Are there any OTHER Prism write tools (any tool that changes SDQ data) that also don't fire the event? List every write tool and whether it's covered.
+Then propose the smallest fix.
