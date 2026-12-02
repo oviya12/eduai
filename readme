@@ -1,9 +1,21 @@
-requested changes on Prism PR #391. Don't change code yet; give me a plan first.
+Go ahead with the plan for receiver's two blockers on Prism PR #391.
 
-Blocker 1: when the card proposal, acknowledgment and tool_end (applied: true) arrive in one stream read, announceAppliedSdqWrite looks up the card in threadRef.current.messages before React has rendered it, so no prism:sdq-record-changed event fires. He asks to make the write kind available to both handlers as the stream is processed.
+Decisions:
+1. Include work-area actions in the watcher (complete on work_area_action_result).
+2. Keep watching pending writes after a host unmount until the identity changes, with a time cap so no watcher stays open indefinitely.
+3. AWS credentials are now set in my shell via AWS_PROFILE. Never print, log or echo any credential values. Run the worker tests too (including the full tool_end frame).
 
-Blocker 2: if the user approves a card, then switches chats before tool_end arrives, the original stream is closed and no event fires, even after reopening the chat. He asks to keep pending writes observable across chat navigation. A declined or failed write must still emit zero.
+Implement exactly the plan, nothing extra:
+- Server: send `kind` on every applied tool_end (listing kind from the audited card, prediction_review for predictions; release/assign already send it). Add the listing_write_kind helper + tests.
+- Frontend: sdqRecordChanged.ts announces from the frame (toolUseId, applied, kind) with no thread lookup; the saved-filter exclusion moves onto kind. If kind is missing, announce nothing.
+- New utils/sdqWriteWatch.ts (module-level, keyed by identity and session, modelled on submissionRecovery.ts): announced set (with cap + identity reset) and pending writes registered on tool_response_recorded (approved: true). Cleared on tool_end / work_area_action_result / turn_end. On chat switch or unmount, if a write is pending, open a detached watcher for that turn from the last event id, announce once on applied: true, then close.
+- ChatPage.tsx: register, settle, and hand off to the watcher in both dispatch chains and both close sites.
+- Update agent/CLAUDE.md (kind on every applied tool_end) and add the new test files to frontend/package.json.
 
-He also wants mounted regression tests (render ChatPage with the real stream parser and a simulated network): (1) all three frames in one read on both the live and restored paths → exactly one event with the correct kind per applied call; (2) switch chats between acknowledgment and completion with the SDQ listener attached → exactly one refresh on delayed success; (3) declined/failed → zero.
+Tests (mounted, reusing the attachmentGate.behavioral.test.tsx harness):
+1. All three frames in one read, on the live and restored paths, for a listing, a prediction and a work-area write → exactly one event with the correct kind; remount + replay → still one.
+2. Switch chats between acknowledgment and completion → old stream cancelled, watcher opened, tool_end(applied) → exactly one event, watcher closes; switch back + replay → still one.
+3. Declined card and tool_end applied:false, with and without a switch → zero events, pending entry cleared, watcher closed.
+Plus unit tests for the store: dedupe, cap, identity reset, pending lifecycle.
 
-Propose the smallest robust fix. For example: have the server send `kind` on every applied tool_end so no card lookup is needed, and/or record kind by tool_use_id the moment the card frame is parsed; and track pending approved writes in a store outside ChatPage, so a result arriving after a chat switch still announces once. Explain trade-offs, which files change, and how the tests will be written. Don't commit.
+Then run: all frontend tests, tsc, ruff check + format --check, and the Python tests including worker tests. Report pass/fail counts. Show git diff --stat. Don't commit.
