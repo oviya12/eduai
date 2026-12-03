@@ -1,21 +1,19 @@
-Read-only. Don't change any code. Ignore git history; compare only the CURRENT files.
+Read-only, except for the one document below. Don't change any code.
 
-SDQ repo: ~/sdq-code (make sure it's on the latest release branch). Prism repo: current folder.
+Create a document listing every action a user can perform in SDQ's Discrepancy Management (DM) screens that Prism can't do today.
 
-Scope: every SDQ API call made by Prism's Discrepancy Management tools (EDC queries, bookmark, status update, PD mark/details, history/audit, metrics, filters, saved filters, deeplinks, exports, vendor tasks).
+How to check:
+1. SDQ frontend: list every user action on the DM screens (EDC Queries tab, Vendor Tasks tab, saved filters, PD, bookmarks, exports, bulk actions, column settings, etc.). For each, note the SDQ route it calls.
+2. Prism: for each action, check whether a Prism tool covers it, even indirectly (e.g. list_edc_queries with bookmarked_only or format: "csv"). Name the tool.
+3. Only list actions that are NOT covered. Also list actions Prism covers only partly.
 
-For EACH call, check all of these against the current SDQ code:
-1. Method and path exist and match.
-2. Query params: names, types, required/optional.
-3. Request body fields: names, types, required/optional, allowed values.
-4. Response fields Prism reads: still returned, same name and type.
-5. Permission/module rule on that route.
-6. Error responses Prism handles (status codes, message format).
+For each missing action, give:
+- Action (in plain words, as the user sees it)
+- Read or write
+- SDQ route + file:line (frontend and backend)
+- Why Prism doesn't have it, if known (e.g. deliberately left out, like vendor task writes)
+- Effort to add (small / medium / large)
 
-Output one table:
-Prism tool | Endpoint | Item checked | Prism (file:line) | SDQ (file:line) | Match? | Impact on Prism
-
-Then:
-- A list of mismatches only, most urgent first.
-- Anything you could not verify, marked "Unverified" with the reason.
-Don't skip any tool or call. Keep wording short.
+Leave out external-only routes the SDQ web app doesn't call (e.g. /edc-queries/list/external).
+Mark anything you can't confirm as "Unverified".
+Save it as docs/dm-sdq-vs-prism-gaps.md (don't commit) and show me a short summary.
