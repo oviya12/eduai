@@ -1,21 +1,21 @@
-Read-only task. Don't change any code.
+Read-only. Don't change any code. Ignore git history; compare only the CURRENT files.
 
-Goal: find SDQ backend API changes in Discrepancy Management (EDC queries, vendor tasks, PD, saved filters, deeplinks, exports, metrics) that affect Prism.
+SDQ repo: ~/sdq-code (make sure it's on the latest release branch). Prism repo: current folder.
 
-SDQ repo: ~/sdq-code (backend). Prism repo: current folder.
+Scope: every SDQ API call made by Prism's Discrepancy Management tools (EDC queries, bookmark, status update, PD mark/details, history/audit, metrics, filters, saved filters, deeplinks, exports, vendor tasks).
 
-Step 1 – Prism side (be brief): list every SDQ endpoint Prism's DM tools call: method, path, query params, request body fields, and the response fields Prism reads. Use grep on Prism's DM tool files; don't read unrelated files.
+For EACH call, check all of these against the current SDQ code:
+1. Method and path exist and match.
+2. Query params: names, types, required/optional.
+3. Request body fields: names, types, required/optional, allowed values.
+4. Response fields Prism reads: still returned, same name and type.
+5. Permission/module rule on that route.
+6. Error responses Prism handles (status codes, message format).
 
-Step 2 – SDQ side: for ONLY those endpoints, open the SDQ route/controller and its request/response schema in the discrepancy-management, edc_queries, vendor task, pd and saved_filters modules. Don't scan the rest of the repo.
+Output one table:
+Prism tool | Endpoint | Item checked | Prism (file:line) | SDQ (file:line) | Match? | Impact on Prism
 
-Step 3 – Compare and report only differences:
-- endpoint path/method changed or removed
-- params or body fields added, removed, renamed, type changed, or now required
-- response fields Prism reads that are renamed/removed
-- permission/module changes on those routes
-- also check git log on those SDQ files since 2026-11-01 for recent changes (commit + one-line reason)
-
-Output:
-1. A table: Endpoint | Prism uses | SDQ now | Change | Impact on Prism (breaks / needs update / none) | file:line on both sides
-2. A short list of required Prism changes, most urgent first.
-If something matches, just say "no change" in one row. Mark anything unsure as "Unverified". Keep the answer short.
+Then:
+- A list of mismatches only, most urgent first.
+- Anything you could not verify, marked "Unverified" with the reason.
+Don't skip any tool or call. Keep wording short.
