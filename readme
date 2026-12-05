@@ -1,19 +1,48 @@
-Read-only, except for the one document below. Don't change any code.
+This is a PLANNING task only.
 
-Create a document listing every action a user can perform in SDQ's Discrepancy Management (DM) screens that Prism can't do today.
+## Hard rules
+- Read-only. Do NOT edit, create or delete any file.
+- Do NOT commit, push, open PRs, or run ./upload_config.sh.
+- Do NOT pop, apply, drop or modify any git stash. Read stashes only with `git stash list` and `git stash show -p <ref>`.
+- Base every claim on code you actually read, with file and function names. If you are unsure, say so.
 
-How to check:
-1. SDQ frontend: list every user action on the DM screens (EDC Queries tab, Vendor Tasks tab, saved filters, PD, bookmarks, exports, bulk actions, column settings, etc.). For each, note the SDQ route it calls.
-2. Prism: for each action, check whether a Prism tool covers it, even indirectly (e.g. list_edc_queries with bookmarked_only or format: "csv"). Name the tool.
-3. Only list actions that are NOT covered. Also list actions Prism covers only partly.
+## Context
+There are two open bugs about SDQ instance naming. An earlier session wrote a fix for #428, which I stashed. Find it with `git stash list` and `git stash show -p`, identifying it by its content.
 
-For each missing action, give:
-- Action (in plain words, as the user sees it)
-- Read or write
-- SDQ route + file:line (frontend and backend)
-- Why Prism doesn't have it, if known (e.g. deliberately left out, like vendor task writes)
-- Effort to add (small / medium / large)
+### Issue #428: PRISM doesn't recognise instance synonyms
+Users call SDQ instances by different names, and PRISM doesn't treat them as the same instance. It also names instances inconsistently in chat.
+- Primary group: SIT, Prod, Live, Primary
+- Non-primary group: Dev, Stage, Non-primary
 
-Leave out external-only routes the SDQ web app doesn't call (e.g. /edc-queries/list/external).
-Mark anything you can't confirm as "Unverified".
-Save it as docs/dm-sdq-vs-prism-gaps.md (don't commit) and show me a short summary.
+### Issue #434: Prism names SDQ instances differently from the SDQ UI and says an instance doesn't exist
+Account (SIT env, Data Manager): the UI shows "sit" (primary, id 4) and "dev" (id 3).
+- `/instances/` returns name dev (id 3) and sit (id 4).
+- `/auth/user/meta` labels the same ids UAT (3) and PROD (4).
+
+Bug: the user asks "Show me open queries in dev." The model replies that there is no instance named dev and offers UAT/PROD. Some models pass and others fail, depending on which tool they call first.
+
+The issue author's root-cause analysis (checked at commit b4788499; verify it against current HEAD):
+1. The turn note (`access_context.py`) names no instance unless `sdq_context.instance_type` is sent.
+2. `get_user_meta` returns the `/auth/user/meta` labels unchanged (`_project_user_meta` in `sdq_tools/review.py`).
+3. UI names reach the model only through `_instance_notice` in `sdq_hook/dispatch.py`, and only on calls that read a study.
+4. The prompts and schemas use UAT/PROD as examples: `_INSTANCE_NAME_SCHEMA` (`sdq_tools/common.py`), `sdq_common.md`, `sdq_announce_role_and_instance.md`.
+
+The author also proposed a fix. It is unbuilt and untested, so treat it as a suggestion, not a requirement:
+1. Name both instances in the turn note every turn.
+2. Make `get_user_meta` report UI names, keeping SDQ's label as `also_labelled`.
+3. Accept the `/auth/user/meta` label as input in `sdq_pre_hook`.
+4. Remove UAT/PROD from all examples.
+5. Add a prompt rule: always use the UI name, and never say an instance doesn't exist without checking.
+
+## What I want from you
+1. **Current behaviour.** Trace how an instance name flows today: from what the user types, through resolution, tool calls and notices, to what the model says. Point out where #428 and #434 each break.
+2. **The stash.** Summarise what the #428 stash changes and assess its quality. Does it hardcode anything that would break on other accounts?
+3. **Relationship.** Are #428 and #434 the same bug, overlapping, or independent? Back this with evidence: shared files and functions, shared root causes, and whether fixing one fixes or breaks the other.
+4. **PR strategy.** Should this be one PR or two? Give the trade-offs: merge conflicts, review size, risk, and how clean each PR would be.
+5. **Approach options.** Give two or three ways to fix this, each with its pros and cons. Check the author's proposed fix critically: what's right, what's wrong, and what's missing.
+6. **Recommendation.** Pick one approach and give a step-by-step implementation plan: exact files and functions, and what changes in each.
+7. **Edge cases.** For example: an account with one instance, several non-primary instances, a UI name that equals another instance's SDQ label or a synonym, missing payload data, and the existing rule that Discrepancy Management and To-Do List are primary-only.
+8. **Test plan.** List the unit tests and manual checks that would prove the fix works on every model, every time.
+9. **Risks and open questions** I should clear up with the team before building.
+
+Keep the report structured and concise. Stop after the plan; I'll review it before anything is built.
