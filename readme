@@ -1,7 +1,47 @@
-Read-only. Don't change code. I'm demoing PRIS-18 (Discrepancy Management in Prism) to non-developers. Give me facts from the CURRENT code only, with file:line, and mark anything unsure as "Unverified". Don't assume.
+I'm a developer on Prism (Trial-Assistant), an AI agent that works on top of SDQ.
+Right now Prism has its own in-process MCP tools that call SDQ's REST APIs.
+My manager wants us to use SDQ's own MCP server instead and remove our wrapper layer.
 
-1. Feature list: every DM tool Prism has today (EDC queries, vendor tasks, PD, saved filters, exports, deeplinks, history/audit, metrics). For each: what the user can ask in plain words, read or write, and one example prompt to type in the demo.
-2. Roles: a table of which SDQ roles can use each DM read and each DM write, from the current config. Also: what happens for read-only roles, Developer/Tester on Live, a study with DM disabled, and a user without the permission (exact message the user sees).
-3. Safety flow: step by step, what happens from a user's chat message to SDQ for a read and for a write (checks, approval card, audit, UI refresh). Plain words, one short line per step.
-4. Limits: what Prism can't do in DM, and known issues (e.g. vendor tasks are read-only).
-Keep it short and simple, written for a non-technical audience.
+Analyze this SDQ backend repo and explain its MCP implementation to me in simple
+terms. I understand APIs and Python, but I'm new to MCP internals. Don't edit any files.
+
+Cover the following:
+
+1. OVERVIEW
+   - Where the MCP code lives (folders and files) and how it's wired into the app
+   - Which MCP library or SDK it uses
+   - A simple diagram of the request flow: client → MCP server → SDQ services/DB
+
+2. HOW TO CONNECT
+   - Transport (stdio / SSE / Streamable HTTP), endpoint path, port
+   - How it's started and deployed (same process as the API? separate service?)
+   - Config and env vars needed
+
+3. AUTH & CONTEXT
+   - How a client authenticates (token, API key, user session, SSO pass-through)
+   - How user, study and tenant context is passed to each tool
+   - Any permission or role checks on tools
+
+4. TOOL INVENTORY
+   Make a table with: tool name | what it does in plain words | input params |
+   output shape | read or write | which internal service/API it calls
+
+5. RESOURCES & PROMPTS
+   - Any MCP resources or prompts exposed besides tools
+
+6. GAPS & RISKS
+   - Anything unfinished, TODO, feature-flagged or disabled
+   - Error handling, timeouts, pagination, rate limits
+   - Anything a client like Prism would need that seems missing
+     (especially writes for EDC queries and discrepancy management)
+
+7. WHAT PRISM WOULD NEED TO DO
+   - The steps for Prism to connect as an MCP client
+   - Questions I should ask the SDQ team before starting
+
+Rules:
+- Cite file paths and line numbers for every claim.
+- If something isn't in the code, say "not found" instead of guessing.
+- Explain any MCP or clinical term (SDQ, EDC, discrepancy, etc.) the first
+  time it appears.
+- End with a 5-line summary I can send to my manager.
